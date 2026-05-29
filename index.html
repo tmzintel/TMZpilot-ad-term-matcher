@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADKP Term Matcher · AD Knowledge Portal</title>
+<style>
+  :root {
+    --bg: #f8f7f4;
+    --bg-card: #ffffff;
+    --bg-secondary: #f2f0ec;
+    --border: #e2ded8;
+    --border-strong: #c8c3ba;
+    --text: #1a1917;
+    --text-muted: #6b6760;
+    --text-faint: #9e9b96;
+    --accent: #1a5c3a;
+    --accent-light: #e8f2ec;
+    --accent-border: #a8d4b8;
+    --warn: #92400e;
+    --warn-bg: #fef3c7;
+    --warn-border: #fcd34d;
+    --info: #1e40af;
+    --info-bg: #eff6ff;
+    --info-border: #93c5fd;
+    --danger: #991b1b;
+    --danger-bg: #fef2f2;
+    --danger-border: #fca5a5;
+    --success: #166534;
+    --success-bg: #f0fdf4;
+    --success-border: #86efac;
+    --radius: 6px;
+    --radius-lg: 10px;
+    --mono: 'Courier New', Courier, monospace;
+    --sans: Georgia, 'Times New Roman', serif;
+    --ui: system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--ui);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--text);
+    color: #f8f7f4;
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 52px;
+    gap: 1rem;
+  }
+  .header-brand {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    text-decoration: none;
+    color: inherit;
+  }
+  .header-brand .org {
+    font-size: 13px;
+    opacity: 0.6;
+    letter-spacing: 0.02em;
+  }
+  .header-brand .tool {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .header-brand .sep { opacity: 0.3; }
+  .header-link {
+    font-size: 12px;
+    color: rgba(248,247,244,0.55);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    transition: color 0.15s;
+  }
+  .header-link:hover { color: rgba(248,247,244,0.9); }
+
+  /* ── Layout ── */
+  main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  .page-title {
+    margin-bottom: 2rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .page-title h1 {
+    font-family: var(--sans);
+    font-size: 26px;
+    font-weight: normal;
+    letter-spacing: -0.01em;
+    margin-bottom: 4px;
+  }
+  .page-title p {
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+  .page-title a { color: var(--accent); }
+
+  /* ── API key banner ── */
+  #apiKeySection {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  #apiKeySection.saved {
+    background: var(--success-bg);
+    border-color: var(--success-border);
+  }
+  .api-key-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--warn);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  #apiKeySection.saved .api-key-label { color: var(--success); }
+  #apiKeyInput {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 6px 10px;
+    border: 1px solid var(--warn-border);
+    border-radius: var(--radius);
+    background: white;
+    color: var(--text);
+    flex: 1;
+    min-width: 260px;
+    letter-spacing: 0.05em;
+  }
+  #apiKeyInput:focus { outline: 2px solid var(--warn); outline-offset: 1px; }
+  .api-key-note {
+    font-size: 12px;
+    color: var(--warn);
+    width: 100%;
+    margin-top: -4px;
+  }
+  #apiKeySection.saved .api-key-note { color: var(--success); }
+
+  /* ── Model status ── */
+  .model-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+    padding: 8px 12px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border-strong);
+    flex-shrink: 0;
+  }
+  .status-dot.loading { background: #d97706; animation: pulse 1s infinite; }
+  .status-dot.loaded { background: #16a34a; }
+  .status-dot.error { background: #dc2626; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* ── Form elements ── */
+  textarea {
+    width: 100%;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    padding: 10px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--bg-secondary);
+    color: var(--text);
+    resize: vertical;
+    min-height: 150px;
+  }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+  .field-hint { font-size: 12px; color: var(--text-faint); margin-top: 6px; }
+
+  input[type="text"] {
+    font-family: var(--ui);
+    font-size: 13px;
+    padding: 7px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--bg-secondary);
+    color: var(--text);
+    width: 100%;
+  }
+  input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+
+  .check-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 14px;
+    cursor: pointer;
+    padding: 6px 0;
+  }
+  .check-label input { margin-top: 3px; accent-color: var(--accent); flex-shrink: 0; }
+  .check-label strong { font-weight: 600; }
+  .check-label span { color: var(--text-muted); font-size: 13px; }
+
+  .domain-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .domain-row label { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+  .domain-row input { flex: 1; }
+
+  /* ── Run button ── */
+  .run-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 1rem 0;
+    flex-wrap: wrap;
+  }
+  #runBtn {
+    font-family: var(--ui);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 24px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    letter-spacing: 0.01em;
+    transition: background 0.15s, opacity 0.15s;
+  }
+  #runBtn:hover:not(:disabled) { background: #145230; }
+  #runBtn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .status-msg {
+    font-size: 13px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid var(--border-strong);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Progress ── */
+  .progress-wrap { margin: 4px 0 8px; }
+  .progress-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 5px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.3s ease;
+  }
+  .progress-label { font-size: 12px; color: var(--text-faint); }
+
+  /* ── Error ── */
+  .error-box {
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    border-radius: var(--radius);
+    padding: 0.85rem 1rem;
+    font-size: 13px;
+    color: var(--danger);
+    margin: 1rem 0;
+  }
+
+  /* ── Results ── */
+  .results-wrap { margin-top: 1.5rem; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.85rem 1rem;
+    text-align: center;
+  }
+  .stat-num { font-size: 28px; font-weight: 700; line-height: 1; }
+  .stat-label { font-size: 11px; color: var(--text-faint); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-card.gaps .stat-num { color: var(--warn); }
+  .stat-card.attr-dups .stat-num { color: var(--info); }
+  .stat-card.enum-dups .stat-num { color: var(--success); }
+  .stat-card.high .stat-num { color: var(--text); }
+
+  /* ── Tabs ── */
+  .tab-bar {
+    display: flex;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 1.25rem;
+    gap: 0;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    font-family: var(--ui);
+    font-size: 13px;
+    padding: 9px 16px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
+
+  .tab-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 99px;
+    line-height: 1.6;
+  }
+  .badge-gap { background: var(--warn-bg); color: var(--warn); }
+  .badge-dup { background: var(--info-bg); color: var(--info); }
+  .badge-enum { background: var(--success-bg); color: var(--success); }
+
+  /* ── Match cards ── */
+  .match-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .match-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.85rem 1rem;
+  }
+  .match-item.high { border-left: 3px solid #16a34a; }
+  .match-item.medium { border-left: 3px solid #d97706; }
+  .match-item.low { border-left: 3px solid var(--border-strong); }
+
+  .match-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 5px;
+  }
+  .match-term {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--bg-secondary);
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .match-arrow { color: var(--text-faint); font-size: 12px; }
+  .conf-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 99px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-left: auto;
+  }
+  .conf-high { background: var(--success-bg); color: var(--success); }
+  .conf-medium { background: var(--warn-bg); color: var(--warn); }
+  .conf-low { background: var(--bg-secondary); color: var(--text-faint); }
+
+  .parent-tag {
+    font-size: 11px;
+    color: var(--text-faint);
+    background: var(--bg-secondary);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: var(--mono);
+  }
+
+  .match-reason {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .match-desc {
+    font-size: 11px;
+    color: var(--text-faint);
+    font-family: var(--mono);
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px solid var(--border);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    color: var(--text-faint);
+    font-size: 14px;
+  }
+  .empty-state .icon { font-size: 32px; margin-bottom: 8px; }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    font-size: 12px;
+    color: var(--text-faint);
+    border-top: 1px solid var(--border);
+    margin-top: 3rem;
+  }
+  footer a { color: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="header-brand" href="https://tmzintel.github.io/TMZpilot-ad-metadata-dictionary/" title="Back to Data Model Dictionary">
+    <span class="org">AD Knowledge Portal</span>
+    <span class="sep">/</span>
+    <span class="tool">Term Matcher</span>
+  </a>
+  <a class="header-link" href="https://github.com/adknowledgeportal/data-models" target="_blank" rel="noopener">
+    adknowledgeportal/data-models ↗
+  </a>
+</header>
+
+<main>
+  <div class="page-title">
+    <h1>Data Model Term Matcher</h1>
+    <p>
+      Compare a draft metadata template CSV against the current
+      <a href="https://github.com/adknowledgeportal/data-models" target="_blank">AD.model.csv</a>
+      to find potential gaps and duplicate terms before adding them to the data model.
+    </p>
+  </div>
+
+  <!-- API Key -->
+  <div id="apiKeySection">
+    <span class="api-key-label" id="apiKeyLabel">⚠ Anthropic API key required</span>
+    <input type="password" id="apiKeyInput" placeholder="sk-ant-…" autocomplete="off" oninput="handleApiKeyInput()">
+    <p class="api-key-note" id="apiKeyNote">Your key is stored only in your browser's localStorage and never sent anywhere except the Anthropic API directly.</p>
+  </div>
+
+  <!-- Model status -->
+  <div class="model-status">
+    <div class="status-dot loading" id="modelDot"></div>
+    <span id="modelStatusText">Fetching AD.model.csv via GitHub API…</span>
+  </div>
+
+  <!-- Draft CSV input -->
+  <div class="card">
+    <div class="card-title">📄 Draft template CSV</div>
+    <textarea id="draftCsv" placeholder="Attribute,Description,Valid Values
+antibodyTarget,The protein target of the antibody used,
+detectionMethod,Method used to detect signal,ELISA;Luminex;Western blot
+sampleType,Type of biological sample,CSF;plasma;serum"></textarea>
+    <p class="field-hint">
+      Required columns: <code>Attribute</code>, <code>Description</code>, <code>Valid Values</code> (values can be semicolon- or comma-separated).
+      Column order doesn't matter; extra columns are ignored.
+    </p>
+  </div>
+
+  <!-- Options -->
+  <div class="card">
+    <div class="card-title">⚙ Analysis options</div>
+
+    <label class="check-label">
+      <input type="checkbox" id="doGaps" checked>
+      <div>
+        <strong>Gap detection</strong><br>
+        <span>Find model attributes absent from your draft that are relevant to the domain</span>
+      </div>
+    </label>
+
+    <label class="check-label">
+      <input type="checkbox" id="doDups" checked>
+      <div>
+        <strong>Attribute duplicate detection</strong><br>
+        <span>Find existing model attributes that may be the same as or equivalent to draft attributes</span>
+      </div>
+    </label>
+
+    <label class="check-label">
+      <input type="checkbox" id="doEnums" checked>
+      <div>
+        <strong>Enum / valid value duplicate detection</strong><br>
+        <span>Find existing model valid values that may match or be synonymous with draft enum values</span>
+      </div>
+    </label>
+
+    <div class="domain-row">
+      <label for="domainHint">Domain context:</label>
+      <input type="text" id="domainHint" placeholder="e.g. immunoassay, ELISA, Luminex, protein quantification…">
+    </div>
+  </div>
+
+  <!-- Run -->
+  <div class="run-row">
+    <button id="runBtn" onclick="runAnalysis()" disabled>Analyze draft</button>
+    <div class="status-msg" id="statusMsg" style="display:none;">
+      <div class="spinner"></div>
+      <span id="statusText">Loading…</span>
+    </div>
+  </div>
+
+  <div id="progressWrap" style="display:none;" class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="progress-label" id="progressLabel"></div>
+  </div>
+
+  <div id="errorBox" style="display:none;" class="error-box"></div>
+  <div id="results" style="display:none;" class="results-wrap"></div>
+</main>
+
+<footer>
+  <p>
+    Part of the <a href="https://tmzintel.github.io/TMZpilot-ad-metadata-dictionary/">ADKP Data Model Tooling</a> pilot ·
+    Data source: <a href="https://github.com/adknowledgeportal/data-models" target="_blank">adknowledgeportal/data-models</a> ·
+    <a href="https://adknowledgeportal.synapse.org" target="_blank">AD Knowledge Portal ↗</a>
+  </p>
+</footer>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────
+let modelRows = [];
+let apiKey = '';
+
+// ── API Key ────────────────────────────────────────────────────────────
+function initApiKey() {
+  const saved = localStorage.getItem('adkp_anthropic_key');
+  if (saved) {
+    apiKey = saved;
+    document.getElementById('apiKeyInput').value = saved;
+    setApiKeyState(true);
+  }
+}
+
+function handleApiKeyInput() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (val.startsWith('sk-ant-') && val.length > 20) {
+    apiKey = val;
+    localStorage.setItem('adkp_anthropic_key', val);
+    setApiKeyState(true);
+  } else {
+    apiKey = '';
+    localStorage.removeItem('adkp_anthropic_key');
+    setApiKeyState(false);
+  }
+  updateRunBtn();
+}
+
+function setApiKeyState(saved) {
+  const section = document.getElementById('apiKeySection');
+  const label = document.getElementById('apiKeyLabel');
+  const note = document.getElementById('apiKeyNote');
+  if (saved) {
+    section.className = 'saved';
+    label.textContent = '✓ API key saved';
+    note.textContent = 'Key stored in localStorage. Clear browser storage to remove it.';
+  } else {
+    section.className = '';
+    label.textContent = '⚠ Anthropic API key required';
+    note.textContent = 'Your key is stored only in your browser\'s localStorage and never sent anywhere except the Anthropic API directly.';
+  }
+}
+
+// ── Fetch model ────────────────────────────────────────────────────────
+async function fetchModel() {
+  const dot = document.getElementById('modelDot');
+  const txt = document.getElementById('modelStatusText');
+  dot.className = 'status-dot loading';
+  try {
+    const resp = await fetch(
+      'https://api.github.com/repos/adknowledgeportal/data-models/contents/AD.model.csv',
+      { headers: { 'Accept': 'application/vnd.github.v3+json' } }
+    );
+    if (!resp.ok) throw new Error('GitHub API returned HTTP ' + resp.status);
+    const json = await resp.json();
+    if (!json.content) throw new Error('No content in GitHub API response');
+    const csv = atob(json.content.replace(/\n/g, ''));
+    modelRows = parseCSV(csv);
+    const colCount = modelRows.filter(r => field(r, 'Parent') === 'ManifestColumn').length;
+    const enumCount = modelRows.filter(r => {
+      const p = field(r, 'Parent');
+      return p && !['ManifestColumn','ManifestTemplate','DataProperty','Thing',''].includes(p);
+    }).length;
+    dot.className = 'status-dot loaded';
+    txt.textContent = `AD.model.csv loaded — ${colCount.toLocaleString()} attributes, ~${enumCount.toLocaleString()} valid values`;
+    updateRunBtn();
+  } catch(e) {
+    dot.className = 'status-dot error';
+    txt.textContent = 'Failed to load model: ' + e.message;
+  }
+}
+
+// ── CSV parsing ────────────────────────────────────────────────────────
+function parseCSV(text) {
+  const lines = text.split('\n').filter(l => l.trim());
+  if (lines.length < 2) return [];
+  const headers = splitLine(lines[0]).map(h => h.trim());
+  return lines.slice(1).map(line => {
+    const vals = splitLine(line);
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = (vals[i] || '').trim());
+    return obj;
+  });
+}
+
+function splitLine(line) {
+  const out = [];
+  let cur = '', inQ = false;
+  for (const c of line) {
+    if (c === '"') { inQ = !inQ; }
+    else if (c === ',' && !inQ) { out.push(cur); cur = ''; }
+    else cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+
+function field(row, keyword) {
+  const k = Object.keys(row).find(k => k.toLowerCase().includes(keyword.toLowerCase()));
+  return k ? (row[k] || '') : '';
+}
+
+function chunk(arr, size) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
+function sortByConf(arr) {
+  const o = { high: 0, medium: 1, low: 2 };
+  return [...arr].sort((a, b) => (o[a.confidence] ?? 2) - (o[b.confidence] ?? 2));
+}
+
+// ── UI helpers ─────────────────────────────────────────────────────────
+function updateRunBtn() {
+  document.getElementById('runBtn').disabled = !(apiKey && modelRows.length);
+}
+
+function setStatus(msg, show = true) {
+  const el = document.getElementById('statusMsg');
+  el.style.display = show ? 'flex' : 'none';
+  document.getElementById('statusText').textContent = msg;
+}
+
+function setProgress(pct, label) {
+  document.getElementById('progressFill').style.width = Math.round(pct) + '%';
+  if (label !== undefined) document.getElementById('progressLabel').textContent = label;
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorBox');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+}
+
+// ── Claude API ─────────────────────────────────────────────────────────
+async function callClaude(system, user) {
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system,
+      messages: [{ role: 'user', content: user }]
+    })
+  });
+  const data = await resp.json();
+  if (data.error) throw new Error(data.error.message);
+  const raw = data.content.filter(b => b.type === 'text').map(b => b.text).join('');
+  return JSON.parse(raw.replace(/```json\n?/g, '').replace(/```/g, '').trim());
+}
+
+// ── Main analysis ──────────────────────────────────────────────────────
+async function runAnalysis() {
+  document.getElementById('errorBox').style.display = 'none';
+  document.getElementById('results').style.display = 'none';
+
+  const draftText = document.getElementById('draftCsv').value.trim();
+  if (!draftText) { showError('Please paste your draft CSV before running.'); return; }
+
+  const draftRows = parseCSV(draftText);
+  if (!draftRows.length) { showError('Could not parse draft CSV — make sure it has a header row and at least one data row.'); return; }
+
+  const doGaps  = document.getElementById('doGaps').checked;
+  const doDups  = document.getElementById('doDups').checked;
+  const doEnums = document.getElementById('doEnums').checked;
+  if (!doGaps && !doDups && !doEnums) { showError('Select at least one analysis type.'); return; }
+
+  const domain = document.getElementById('domainHint').value.trim() || 'immunoassay';
+
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('progressWrap').style.display = 'block';
+  setStatus('Preparing analysis…');
+  setProgress(0, '');
+
+  // Parse draft
+  const draftAttrKey = Object.keys(draftRows[0]).find(k => /^attr/i.test(k)) || Object.keys(draftRows[0])[0];
+  const draftDescKey = Object.keys(draftRows[0]).find(k => /desc/i.test(k));
+  const draftVVKey   = Object.keys(draftRows[0]).find(k => /valid.?val/i.test(k));
+
+  const draftTerms = draftRows
+    .map(r => ({
+      name: (r[draftAttrKey] || '').trim(),
+      desc: (draftDescKey ? r[draftDescKey] : '').trim(),
+      validValues: (draftVVKey ? r[draftVVKey] : '').trim()
+    }))
+    .filter(t => t.name);
+
+  const draftEnums = [];
+  draftTerms.forEach(t => {
+    (t.validValues || '').split(/[;,]/).map(v => v.trim()).filter(Boolean)
+      .forEach(v => draftEnums.push({ value: v, parentAttr: t.name }));
+  });
+
+  // Slice model
+  const modelAttrs = modelRows
+    .filter(r => field(r, 'Parent') === 'ManifestColumn')
+    .map(r => ({ name: field(r, 'Attribute'), desc: field(r, 'Description') }))
+    .filter(t => t.name);
+
+  const modelEnums = modelRows
+    .filter(r => {
+      const p = field(r, 'Parent');
+      return p && !['ManifestColumn','ManifestTemplate','DataProperty','Thing',''].includes(p);
+    })
+    .map(r => ({ value: field(r, 'Attribute'), desc: field(r, 'Description'), parentAttr: field(r, 'Parent') }))
+    .filter(t => t.value);
+
+  const attrChunks = chunk(modelAttrs, 80);
+  const enumChunks = chunk(modelEnums, 120);
+
+  let totalSteps = 0;
+  if (doGaps || doDups) totalSteps += attrChunks.length;
+  if (doEnums && draftEnums.length) totalSteps += enumChunks.length;
+  let done = 0;
+
+  let allGaps = [], allAttrDups = [], allEnumDups = [];
+
+  const attrSystem = `You are a biomedical data curator expert in Alzheimer's disease research metadata standards.
+Compare metadata attribute terms between a draft template and an existing data dictionary.
+Respond ONLY with valid JSON — no preamble, no markdown fences.
+Schema: {"gaps": [...], "duplicates": [...]}
+gap item: {"modelTerm": string, "modelDesc": string, "reason": string, "confidence": "high"|"medium"|"low"}
+duplicate item: {"draftTerm": string, "modelTerm": string, "modelDesc": string, "relationship": string, "confidence": "high"|"medium"|"low"}
+Only include medium or high confidence. One-sentence reasoning.`;
+
+  const enumSystem = `You are a biomedical data curator expert in Alzheimer's disease research metadata standards.
+Compare valid values (enums) between a draft metadata template and an existing data dictionary.
+Respond ONLY with valid JSON — no preamble, no markdown fences.
+Schema: {"enumDuplicates": [...]}
+enumDuplicate item: {"draftValue": string, "draftParentAttr": string, "modelValue": string, "modelParentAttr": string, "modelDesc": string, "relationship": string, "confidence": "high"|"medium"|"low"}
+Find cases where a draft enum value is the same as, a synonym of, or closely equivalent to a model enum value — even if spelled differently or under a different parent attribute.
+Only include medium or high confidence. One-sentence reasoning in "relationship".`;
+
+  const draftAttrSummary = draftTerms.map(t => `${t.name}: ${t.desc}`).join('\n');
+  const draftAttrNames   = draftTerms.map(t => t.name).join(', ');
+  const draftEnumSummary = draftEnums.map(e => `${e.value} (in ${e.parentAttr})`).join(', ');
+
+  try {
+    // Attribute pass
+    if (doGaps || doDups) {
+      for (let i = 0; i < attrChunks.length; i++) {
+        setStatus(`Attribute analysis — chunk ${i+1} of ${attrChunks.length}…`);
+        setProgress((done / totalSteps) * 100, `Scanning ${modelAttrs.length} model attributes in ${attrChunks.length} chunks`);
+        const modelSummary = attrChunks[i].map(t => `${t.name}: ${t.desc}`).join('\n');
+        const result = await callClaude(attrSystem,
+          `Domain context: ${domain}\n\nDraft template attributes:\n${draftAttrSummary}\n\nDraft attribute names: ${draftAttrNames}\n\nModel attributes (chunk ${i+1}/${attrChunks.length}):\n${modelSummary}\n\nTasks:\n${doGaps ? `- GAPS: which model attributes are NOT in the draft but would be relevant for ${domain} metadata?` : ''}\n${doDups ? '- DUPLICATES: which model attributes are the same as or equivalent to a draft attribute?' : ''}\n\nReturn JSON only.`
+        );
+        if (result.gaps) allGaps = allGaps.concat(result.gaps);
+        if (result.duplicates) allAttrDups = allAttrDups.concat(result.duplicates);
+        done++;
+        setProgress((done / totalSteps) * 100);
+      }
+    }
+
+    // Enum pass
+    if (doEnums && draftEnums.length > 0) {
+      for (let i = 0; i < enumChunks.length; i++) {
+        setStatus(`Enum analysis — chunk ${i+1} of ${enumChunks.length}…`);
+        setProgress((done / totalSteps) * 100, `Scanning ~${modelEnums.length} model valid values in ${enumChunks.length} chunks`);
+        const modelEnumSummary = enumChunks[i]
+          .map(e => `${e.value} (parent: ${e.parentAttr})${e.desc ? ': ' + e.desc : ''}`)
+          .join('\n');
+        const result = await callClaude(enumSystem,
+          `Domain context: ${domain}\n\nDraft enum values:\n${draftEnumSummary}\n\nModel enum values (chunk ${i+1}/${enumChunks.length}):\n${modelEnumSummary}\n\nReturn JSON only.`
+        );
+        if (result.enumDuplicates) allEnumDups = allEnumDups.concat(result.enumDuplicates);
+        done++;
+        setProgress((done / totalSteps) * 100);
+      }
+    } else if (doEnums && draftEnums.length === 0) {
+      document.getElementById('progressLabel').textContent = 'No valid values found in draft — skipping enum analysis.';
+    }
+
+    setProgress(100, '');
+    setStatus('', false);
+    document.getElementById('progressWrap').style.display = 'none';
+    renderResults(allGaps, allAttrDups, allEnumDups, domain, draftEnums.length);
+
+  } catch(e) {
+    setStatus('', false);
+    document.getElementById('progressWrap').style.display = 'none';
+    showError(e.message);
+  }
+
+  document.getElementById('runBtn').disabled = false;
+  updateRunBtn();
+}
+
+// ── Render results ─────────────────────────────────────────────────────
+function termTag(name) {
+  return `<span class="match-term">${esc(name)}</span>`;
+}
+function parentTag(name) {
+  return name ? `<span class="parent-tag">${esc(name)}</span>` : '';
+}
+function confBadge(c) {
+  return `<span class="conf-badge conf-${c}">${c}</span>`;
+}
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function renderResults(gaps, attrDups, enumDups, domain, draftEnumCount) {
+  const el = document.getElementById('results');
+  el.style.display = 'block';
+
+  const sGaps     = sortByConf(gaps);
+  const sAttrDups = sortByConf(attrDups);
+  const sEnumDups = sortByConf(enumDups);
+  const highCount = [...gaps, ...attrDups, ...enumDups].filter(x => x.confidence === 'high').length;
+
+  let html = `
+  <div class="stats-grid">
+    <div class="stat-card gaps">
+      <div class="stat-num">${sGaps.length}</div>
+      <div class="stat-label">Gaps found</div>
+    </div>
+    <div class="stat-card attr-dups">
+      <div class="stat-num">${sAttrDups.length}</div>
+      <div class="stat-label">Attr. duplicates</div>
+    </div>
+    <div class="stat-card enum-dups">
+      <div class="stat-num">${sEnumDups.length}</div>
+      <div class="stat-label">Enum duplicates</div>
+    </div>
+    <div class="stat-card high">
+      <div class="stat-num">${highCount}</div>
+      <div class="stat-label">High confidence</div>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tabGaps" onclick="switchTab('gaps')">
+      Gaps <span class="tab-badge badge-gap">${sGaps.length}</span>
+    </button>
+    <button class="tab-btn" id="tabAttrDups" onclick="switchTab('attrDups')">
+      Attribute duplicates <span class="tab-badge badge-dup">${sAttrDups.length}</span>
+    </button>
+    <button class="tab-btn" id="tabEnumDups" onclick="switchTab('enumDups')">
+      Enum duplicates <span class="tab-badge badge-enum">${sEnumDups.length}</span>
+    </button>
+  </div>`;
+
+  // Gaps panel
+  html += `<div id="panelGaps" class="match-list">`;
+  if (!sGaps.length) {
+    html += `<div class="empty-state"><div class="icon">✓</div>No gaps found for <em>${esc(domain)}</em>.</div>`;
+  } else {
+    sGaps.forEach(g => {
+      html += `<div class="match-item ${g.confidence}">
+        <div class="match-head">${termTag(g.modelTerm)}${confBadge(g.confidence)}</div>
+        <div class="match-reason">${esc(g.reason)}</div>
+        ${g.modelDesc ? `<div class="match-desc">${esc(g.modelDesc)}</div>` : ''}
+      </div>`;
+    });
+  }
+  html += `</div>`;
+
+  // Attr dups panel
+  html += `<div id="panelAttrDups" class="match-list" style="display:none;">`;
+  if (!sAttrDups.length) {
+    html += `<div class="empty-state"><div class="icon">✓</div>No attribute duplicates found.</div>`;
+  } else {
+    sAttrDups.forEach(d => {
+      html += `<div class="match-item ${d.confidence}">
+        <div class="match-head">
+          ${termTag(d.draftTerm)}
+          <span class="match-arrow">↔</span>
+          ${termTag(d.modelTerm)}
+          ${confBadge(d.confidence)}
+        </div>
+        <div class="match-reason">${esc(d.relationship)}</div>
+        ${d.modelDesc ? `<div class="match-desc">Model description: ${esc(d.modelDesc)}</div>` : ''}
+      </div>`;
+    });
+  }
+  html += `</div>`;
+
+  // Enum dups panel
+  html += `<div id="panelEnumDups" class="match-list" style="display:none;">`;
+  if (!draftEnumCount) {
+    html += `<div class="empty-state"><div class="icon">ℹ</div>No valid values detected in your draft CSV.<br>Make sure they appear in a "Valid Values" column.</div>`;
+  } else if (!sEnumDups.length) {
+    html += `<div class="empty-state"><div class="icon">✓</div>No enum duplicates found. Your draft valid values appear distinct from the current model.</div>`;
+  } else {
+    sEnumDups.forEach(d => {
+      html += `<div class="match-item ${d.confidence}">
+        <div class="match-head">
+          ${termTag(d.draftValue)} ${parentTag(d.draftParentAttr)}
+          <span class="match-arrow">↔</span>
+          ${termTag(d.modelValue)} ${parentTag(d.modelParentAttr)}
+          ${confBadge(d.confidence)}
+        </div>
+        <div class="match-reason">${esc(d.relationship)}</div>
+        ${d.modelDesc ? `<div class="match-desc">Model description: ${esc(d.modelDesc)}</div>` : ''}
+      </div>`;
+    });
+  }
+  html += `</div>`;
+
+  el.innerHTML = html;
+}
+
+function switchTab(tab) {
+  ['gaps', 'attrDups', 'enumDups'].forEach(t => {
+    const panelId = 'panel' + t.charAt(0).toUpperCase() + t.slice(1);
+    const tabId   = 'tab'   + t.charAt(0).toUpperCase() + t.slice(1);
+    document.getElementById(panelId).style.display = t === tab ? 'flex' : 'none';
+    document.getElementById(tabId).className = 'tab-btn' + (t === tab ? ' active' : '');
+  });
+}
+
+// ── Init ───────────────────────────────────────────────────────────────
+initApiKey();
+fetchModel();
+</script>
+</body>
+</html>
